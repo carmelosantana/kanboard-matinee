@@ -105,6 +105,35 @@ class MatineeKitHelperTest extends Base
         $this->assertMatchesRegularExpression('#^<div data-slot="stage"[^>]*>\s*<video class="matinee-player"></video>\s*</div>$#', trim($html));
     }
 
+    /**
+     * Which partial renders: Harbor's kit whenever any Harbor is loaded (its folding breadcrumbs, its focusable stage,
+     * its empty state with a body paragraph even when the body is empty), Matinee's fallback otherwise.
+     *
+     * @dataProvider harborModes
+     */
+    #[DataProvider('harborModes')]
+    public function testAnyHarborRendersItsOwnPartialsAndNoHarborTheFallback(string $mode): void
+    {
+        $this->useHarborMode($mode);
+        $kit = $mode !== 'core';
+        $crumbs = $this->kit()->breadcrumbs([['label' => 'Media', 'href' => '/m'], ['label' => 'Server', 'href' => '/s'], ['label' => 'Movies']]);
+        $stage = $this->kit()->stage('<audio></audio>');
+        $empty = (string) preg_replace('#>\s+<#', '><', $this->kit()->empty('Nothing to show here.', ''));
+        if ($kit) {
+            $this->assertStringContainsString('<ol tabindex="-1">', $crumbs);
+            $this->assertStringContainsString('data-breadcrumb-toggle', $crumbs);
+            $this->assertStringNotContainsString('matinee-crumbs', $crumbs);
+            $this->assertMatchesRegularExpression('#^<div data-slot="stage" data-state="active" tabindex="0">#', trim($stage));
+            $this->assertStringContainsString('<h3>Nothing to show here.</h3><p></p></div>', $empty);
+        } else {
+            $this->assertStringContainsString('<ol class="matinee-crumbs">', $crumbs);
+            $this->assertStringNotContainsString('data-breadcrumb-toggle', $crumbs);
+            $this->assertMatchesRegularExpression('#^<div data-slot="stage">#', trim($stage));
+            $this->assertStringNotContainsString('tabindex', $stage);
+            $this->assertSame('<div data-slot="empty"><h3>Nothing to show here.</h3></div>', trim($empty));
+        }
+    }
+
     public function testNoFallbackPartialCarriesScriptStyleOrAnInlineHandler(): void
     {
         $files = glob(__DIR__.'/../Template/fallback/*.php');
