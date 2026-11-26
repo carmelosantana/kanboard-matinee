@@ -18,6 +18,12 @@ Spec S3 asks for `ignore_user_abort(false)`; stream endpoints set `true` instead
 stream through the normal path and its cap row is stopped at once rather than leaking (see the README's
 "Security model").
 
+**Harbor UI (2026-11-25).** The browse pages and the player use Harbor's kit when Harbor 2.1 or later is
+installed: breadcrumbs, empty states, callouts, a poster grid and pager on Harbor's media markup contract, and
+the player on a stage. Without Harbor they fall back to a small, colour-free stylesheet and core's styles.
+Harbor is recommended in `plugin.json`, never required. `matinee.css` is gone, and Matinee's CSS now loads only
+on its own pages: a failed server is an error callout, a busy one a warning.
+
 **Connecting by IP (2026-11-20).** `https://<Plex IP>:32400` now connects. It used to fail every time, because
 Plex's `*.plex.direct` certificate never covers a bare IP.
 

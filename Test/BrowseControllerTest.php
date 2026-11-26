@@ -1,6 +1,7 @@
 <?php
 require_once 'tests/units/Base.php';
 require_once __DIR__.'/support/ControllerHarness.php';
+require_once __DIR__.'/support/HarborFixture.php';
 
 use KanboardTests\units\Base;
 use Kanboard\Core\Controller\AccessForbiddenException;
@@ -11,6 +12,7 @@ use Kanboard\Plugin\Matinee\Crypto\RefSigner;
 use Kanboard\Plugin\Matinee\Crypto\Subkeys;
 use Kanboard\Plugin\Matinee\Http\PlexException;
 use Kanboard\Plugin\Matinee\Http\PlexPaths;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * The browse pages and the art endpoint (plan P2 Task 4; rulings B1, B4, B5; spec §11 S9, S11). Plex is FakeTransport
@@ -19,6 +21,7 @@ use Kanboard\Plugin\Matinee\Http\PlexPaths;
 class BrowseControllerTest extends Base
 {
     use MatineeControllerHarness;
+    use MatineeHarborFixture;
 
     private const BRW = 'MatineeBrowseController';
     private const JPEG = "\xFF\xD8\xFF\xE0fake-jpeg-bytes";
@@ -219,6 +222,26 @@ class BrowseControllerTest extends Base
         $this->assertSame([], array_slice($this->t->requests, 2), 'no Plex call for a refusal');
     }
 
+    /**
+     * The server index and the library list are plain core lists of links: no kit, no media contract.
+     *
+     * @dataProvider harborModes
+     */
+    #[DataProvider('harborModes')]
+    public function testTheIndexAndLibraryListsArePlainLists(string $mode): void
+    {
+        $this->useHarborMode($mode);
+        $index = $this->get(self::BRW, 'index')->body();
+        $this->assertMatchesRegularExpression('#<ul>\s*<li><a href="[^"]*action=server[^"]*server_id='.$this->server.'"[^>]*>Living room</a></li>\s*</ul>#', $index);
+        $this->queueSections();
+        $server = $this->get(self::BRW, 'server', ['server_id' => $this->server])->body();
+        $this->assertSame(1, preg_match('#<ul>(\s*<li><a href="[^"]*action=listing[^"]*">[^<]*</a></li>)+\s*</ul>#', $server, $list));
+        $this->assertStringContainsString('>TV Shows</a>', $list[0]);
+        foreach ([$index, $server] as $body) {
+            $this->assertStringNotContainsString('data-slot="media-', $body);
+        }
+    }
+
     public function testAPlexFailureIsTheOneFixedMessage(): void
     {
         $this->t->fail(new \RuntimeException('boom '.self::TOKEN));
@@ -289,12 +312,18 @@ class BrowseControllerTest extends Base
         $this->assertStringContainsString(self::CSS, $body);
     }
 
-    /** P3 Task 19: movies, episodes and tracks link to matinee/play by their play ref; nothing else does. */
-    public function testPlayableItemsLinkToThePlayerByTheirPlayRef(): void
+    /**
+     * P3 Task 19: movies, episodes and tracks link to matinee/play by their play ref; nothing else does.
+     *
+     * @dataProvider harborModes
+     */
+    #[DataProvider('harborModes')]
+    public function testPlayableItemsLinkToThePlayerByTheirPlayRef(string $mode): void
     {
+        $this->useHarborMode($mode);
         $this->queueListing();
         $body = $this->listing($this->browseRef($this->owner))->body();
-        $this->assertSame(3, preg_match_all('#<a class="matinee-play" href="[^"?]*\?controller=MatineePlayController&amp;action=play&amp;plugin=Matinee&amp;ref=([A-Za-z0-9_.-]+)"[^>]*>Play</a>#', $body, $m));
+        $this->assertSame(3, preg_match_all('#<a data-slot="media-card-action" href="[^"?]*\?controller=MatineePlayController&amp;action=play&amp;plugin=Matinee&amp;ref=([A-Za-z0-9_.-]+)"[^>]*>Play</a>#', $body, $m));
         $this->assertSame(3, substr_count($body, '>Play</a>'));
         $signer = $this->container['matineeRefSigner'];
         $this->assertSame(['sv' => $this->server, 's' => '1', 'k' => 'hls', 'r' => '/library/metadata/101'], $signer->verify($m[1][0], $this->owner, 'hls'));
@@ -302,8 +331,8 @@ class BrowseControllerTest extends Base
         $this->assertSame('/library/metadata/107', $signer->verify($m[1][2], $this->owner, 'media')['r']);
 
         $cards = [];
-        foreach (explode('<li class="matinee-card">', $body) as $card) {
-            if (preg_match('#<span class="matinee-title">([^<]*)</span>#', $card, $t)) {
+        foreach (explode('<li data-slot="media-card"', $body) as $card) {
+            if (preg_match('#<span data-slot="media-card-title">([^<]*)</span>#', $card, $t)) {
                 $cards[$t[1]] = $card;
             }
         }
@@ -311,7 +340,7 @@ class BrowseControllerTest extends Base
             $this->assertStringContainsString('>Play</a>', $cards[$title], $title);
         }
         foreach (['Fake Show', 'Season 1', 'Fake Album', 'Fake Photo'] as $title) {
-            $this->assertStringNotContainsString('matinee-play', $cards[$title], $title);
+            $this->assertStringNotContainsString('media-card-action', $cards[$title], $title);
         }
         $this->assertStringNotContainsString('/library/', $body);
     }
@@ -343,8 +372,11 @@ class BrowseControllerTest extends Base
         $this->assertSame([], $this->t->requests);
     }
 
-    public function testHostileTitlesAreEscaped(): void
+    /** @dataProvider harborModes */
+    #[DataProvider('harborModes')]
+    public function testHostileTitlesAreEscaped(string $mode): void
     {
+        $this->useHarborMode($mode);
         $this->queueListing('children-hostile');
         $body = $this->listing($this->browseRef($this->owner))->body();
         foreach (["<script>alert('t')", '<img src=x', '<b>gp', '<Night>', '<i>Movies'] as $raw) {
@@ -355,10 +387,16 @@ class BrowseControllerTest extends Base
         // Core's text->e() leaves an existing entity as is (no double encoding): it renders as text, never as markup.
         $this->assertStringContainsString('&lt;b&gt;gp&lt;/b&gt;&amp; · ', $body);
         $this->assertStringContainsString('Tom &amp; Jerry&#039;s &quot;Big&quot; &lt;Night&gt;', $body);
+        foreach (['/library/', 'plex.example.test', self::TOKEN] as $raw) {
+            $this->assertStringNotContainsString($raw, $body);
+        }
     }
 
-    public function testHostileSectionTitlesAreEscapedOnTheServerPage(): void
+    /** @dataProvider harborModes */
+    #[DataProvider('harborModes')]
+    public function testHostileSectionTitlesAreEscapedOnTheServerPage(string $mode): void
     {
+        $this->useHarborMode($mode);
         $this->t->respondJson(['MediaContainer' => ['Directory' => [['key' => '1', 'type' => 'movie', 'title' => '<script>x</script>']]]]);
         $body = $this->get(self::BRW, 'server', ['server_id' => $this->server])->body();
         $this->assertStringNotContainsString('<script>x', $body);
@@ -366,8 +404,11 @@ class BrowseControllerTest extends Base
     }
 
     /** ServerModel stores any name without control characters: every page that shows it escapes it. */
-    public function testAHostileServerNameIsEscapedOnEveryPage(): void
+    /** @dataProvider harborModes */
+    #[DataProvider('harborModes')]
+    public function testAHostileServerNameIsEscapedOnEveryPage(string $mode): void
     {
+        $this->useHarborMode($mode);
         $name = '<script>n</script>"><img src=x onerror=1>';
         $this->queueOk(); // update re-checks the server
         $this->container['matineeServerModel']->update($this->server, $this->owner, $name, self::BASE, null);
@@ -385,17 +426,23 @@ class BrowseControllerTest extends Base
             $this->assertStringNotContainsString('<script>n', $body, $label);
             $this->assertStringNotContainsString('<img src=x', $body, $label);
             $this->assertStringContainsString('&lt;script&gt;n&lt;/script&gt;&quot;&gt;&lt;img src=x onerror=1&gt;', $body, $label);
+            foreach (['/library/', 'plex.example.test', self::TOKEN] as $raw) {
+                $this->assertStringNotContainsString($raw, $body, $label);
+            }
         }
     }
 
     /** The last crumb is the live section's title (from the sections fetch B3 already makes), escaped. */
-    public function testTheListingCrumbIsTheSectionTitleEscaped(): void
+    /** @dataProvider harborModes */
+    #[DataProvider('harborModes')]
+    public function testTheListingCrumbIsTheSectionTitleEscaped(string $mode): void
     {
+        $this->useHarborMode($mode);
         $sections = fn (string $title): array => ['MediaContainer' => ['Directory' => [['key' => '1', 'type' => 'movie', 'title' => $title]]]];
 
         $this->queueListing();
         $body = $this->listing($this->browseRef($this->owner))->body();
-        $this->assertMatchesRegularExpression('#›</span>\s*Movies\s*</h2>#', $body);
+        $this->assertStringContainsString('<span aria-current="page">Movies</span>', $body);
         $this->assertCount(2, $this->t->requests, 'no extra Plex request for the title');
 
         $this->t = new \Kanboard\Plugin\Matinee\Test\FakeTransport();
@@ -404,21 +451,24 @@ class BrowseControllerTest extends Base
         $body = $this->listing($this->browseRef($this->owner))->body();
         $this->assertStringNotContainsString('<i>Films', $body);
         $this->assertStringNotContainsString('<img src=x onerror=2', $body);
-        $this->assertMatchesRegularExpression('#›</span>\s*&lt;i&gt;Films&lt;/i&gt;&quot;&gt;&lt;img src=x onerror=2&gt;\s*</h2>#', $body);
+        $this->assertStringContainsString('<span aria-current="page">&lt;i&gt;Films&lt;/i&gt;&quot;&gt;&lt;img src=x onerror=2&gt;</span>', $body);
         $this->assertCount(2, $this->t->requests, 'no extra Plex request for the title');
 
         // A section with no title falls back to "Library".
         $this->t = new \Kanboard\Plugin\Matinee\Test\FakeTransport();
         $this->t->respondJson($sections(''));
         $this->t->respond(200, $this->fixture('children-section'));
-        $this->assertMatchesRegularExpression('#›</span>\s*Library\s*</h2>#', $this->listing($this->browseRef($this->owner))->body());
+        $this->assertStringContainsString('<span aria-current="page">Library</span>', $this->listing($this->browseRef($this->owner))->body());
     }
 
     // ── paging ───────────────────────────────────────────────────────────────
 
     /** A start past the end (a stale link to a library that shrank) shows no count and no Previous, only a way back. */
-    public function testAStartPastTheEndLinksBackToTheFirstPage(): void
+    /** @dataProvider harborModes */
+    #[DataProvider('harborModes')]
+    public function testAStartPastTheEndLinksBackToTheFirstPage(string $mode): void
     {
+        $this->useHarborMode($mode);
         $ref = $this->browseRef($this->owner);
         foreach (['250', '300', '1000000'] as $start) {
             $this->t = new \Kanboard\Plugin\Matinee\Test\FakeTransport();
@@ -428,29 +478,32 @@ class BrowseControllerTest extends Base
             $body = $r->body();
             $this->assertSame(200, $r->code(), $start);
             $this->assertStringContainsString('Nothing to show here.', $body, $start);
-            $this->assertStringNotContainsString('matinee-page-count', $body, $start);
+            $this->assertStringNotContainsString('data-slot="pager"', $body, $start);
             $this->assertStringNotContainsString(' of 250', $body, $start);
-            $this->assertStringNotContainsString('matinee-page-prev', $body, $start);
-            $this->assertStringNotContainsString('matinee-page-next', $body, $start);
-            $this->assertMatchesRegularExpression('#<a href="[^"?]*\?controller=MatineeBrowseController&amp;action=listing&amp;plugin=Matinee&amp;ref='.preg_quote($ref, '#').'&amp;start=0"[^>]*class="matinee-page-first"#', $body, $start);
+            $this->assertStringNotContainsString('rel="prev"', $body, $start);
+            $this->assertStringNotContainsString('rel="next"', $body, $start);
+            $this->assertMatchesRegularExpression('#<div data-slot="empty-action"><a href="[^"?]*\?controller=MatineeBrowseController&amp;action=listing&amp;plugin=Matinee&amp;ref='.preg_quote($ref, '#').'&amp;start=0">Back to the first page</a></div>#', $body, $start);
         }
         // The last real page keeps its count and Previous, and has no way-back link.
         $this->t = new \Kanboard\Plugin\Matinee\Test\FakeTransport();
         $this->queueListing();
         $body = $this->listing($ref, '240')->body();
-        $this->assertStringContainsString('241–250 of 250', $body);
-        $this->assertStringContainsString('matinee-page-prev', $body);
-        $this->assertStringNotContainsString('matinee-page-first', $body);
+        $this->assertMatchesRegularExpression('#<nav data-slot="pager" aria-label="Pagination">\s*<span>241–250 of 250</span>#', $body);
+        $this->assertStringContainsString('rel="prev"', $body);
+        $this->assertStringNotContainsString('Back to the first page', $body);
     }
 
-    public function testPagingLinksCarryTheRefAndStartAndNeverAPlexPath(): void
+    /** @dataProvider harborModes */
+    #[DataProvider('harborModes')]
+    public function testPagingLinksCarryTheRefAndStartAndNeverAPlexPath(string $mode): void
     {
+        $this->useHarborMode($mode);
         $ref = $this->browseRef($this->owner);
         $page = function (?string $start) use ($ref): array {
             $this->t = new \Kanboard\Plugin\Matinee\Test\FakeTransport();
             $this->queueListing();
             $body = $this->listing($ref, $start)->body();
-            preg_match_all('#<a href="[^"?]*(\?[^"]*)"[^>]*class="matinee-page-(prev|next)"#', $body, $m, PREG_SET_ORDER);
+            preg_match_all('#<a href="[^"?]*(\?[^"]*)" rel="(prev|next)">#', $body, $m, PREG_SET_ORDER);
             $links = [];
             foreach ($m as [, $href, $rel]) {
                 $links[$rel] = $href;
@@ -476,8 +529,8 @@ class BrowseControllerTest extends Base
             $this->t->respondJson(['MediaContainer' => ['totalSize' => 120, 'librarySectionID' => 1, 'Metadata' => [['ratingKey' => '1', 'type' => 'movie', 'title' => 'Only']]]]);
             return $this->listing($ref, $start)->body();
         };
-        $this->assertStringContainsString('class="matinee-page-next"', $exact('0'));
-        $this->assertStringNotContainsString('class="matinee-page-next"', $exact('60'));
+        $this->assertStringContainsString('rel="next">Next</a>', $exact('0'));
+        $this->assertStringNotContainsString('rel="next"', $exact('60'));
 
         $this->t = new \Kanboard\Plugin\Matinee\Test\FakeTransport();
         foreach (['-1', 'abc', '1e3', '1000001', ' 60'] as $bad) {
@@ -619,8 +672,8 @@ class BrowseControllerTest extends Base
 
     public function testTheStylesheetAndTemplatesHaveNoInlineScriptOrStyle(): void
     {
-        $files = array_merge(glob(__DIR__.'/../Template/browse/*.php'), [__DIR__.'/../Template/dashboard/sidebar.php']);
-        $this->assertGreaterThanOrEqual(4, count($files));
+        $files = array_merge(glob(__DIR__.'/../Template/browse/*.php'), glob(__DIR__.'/../Template/fallback/*.php'), [__DIR__.'/../Template/dashboard/sidebar.php']);
+        $this->assertGreaterThanOrEqual(9, count($files));
         foreach ($files as $file) {
             $src = (string) file_get_contents($file);
             $this->assertDoesNotMatchRegularExpression('#<script|<style|\sstyle=|\son[a-z]+=#i', $src, basename($file));
@@ -641,7 +694,7 @@ class BrowseControllerTest extends Base
             $r = $request();
             $this->assertSame(503, $r->code(), "$label $page");
             $this->assertSame('5', $r->headers()['Retry-After'] ?? null, "$label $page");
-            $this->assertStringContainsString('<p class="alert alert-error">'.self::BUSY.'</p>', $r->body(), "$label $page");
+            $this->assertMatchesRegularExpression('#data-slot="callout" data-tone="warning" role="status">\s*<strong>'.self::BUSY.'</strong>#', $r->body(), "$label $page");
         }
         $r = $this->art($this->artRef($this->owner));
         $this->assertSame(503, $r->code(), "$label art");

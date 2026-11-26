@@ -1133,7 +1133,7 @@ class PlayControllerTest extends Base
         $r = $this->moviePage();
         $this->assertSame(503, $r->code());
         $this->assertSame('30', $r->headers()['Retry-After'] ?? null);
-        $this->assertStringContainsString('<p class="alert alert-error">'.self::BUSY.'</p>', $r->body());
+        $this->assertMatchesRegularExpression('#data-slot="callout" data-tone="warning" role="status">\s*<strong>'.self::BUSY.'</strong>#', $r->body());
         $this->assertStringNotContainsString('<video', $r->body());
         $this->assertCount(2, $this->container['db']->table(TranscodeModel::TABLE)->findAll());
     }
@@ -1223,7 +1223,7 @@ class PlayControllerTest extends Base
         $r = $this->play($this->movieRef($this->owner));
         $this->assertSame(503, $r->code());
         $this->assertSame('5', $r->headers()['Retry-After'] ?? null);
-        $this->assertStringContainsString('<p class="alert alert-error">'.self::BUSY.'</p>', $r->body());
+        $this->assertMatchesRegularExpression('#data-slot="callout" data-tone="warning" role="status">\s*<strong>'.self::BUSY.'</strong>#', $r->body());
         $this->assertSame([], $this->t->requests);
         $this->assertSame([], $this->container['db']->table(TranscodeModel::TABLE)->findAll());
     }

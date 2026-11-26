@@ -104,6 +104,10 @@ server that is shared and whose owner is active. Pick a server to see its librar
 photos), then a library to see its items as a poster grid. Shows open into seasons and episodes, artists into
 albums and tracks.
 
+- **Two looks.** With Harbor 2.1 or later, the pages use the suite's design system: breadcrumbs, a poster grid
+  that takes two columns on a phone, and the user's theme (light, dark or auto) and density. Without Harbor
+  (or with an older one) the same markup gets a small layout-only stylesheet and core's colours, and messages
+  use core's alert boxes. Server and library lists are plain lists in both.
 - **Paging.** 60 items a page, with Previous and Next links. A link past the end of a library that has shrunk
   shows "Nothing to show here." and a link back to the first page.
 - **Posters are proxied.** Every image comes from Matinee, never from Plex directly, so the browser never sees
