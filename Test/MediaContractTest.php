@@ -96,6 +96,22 @@ class MediaContractTest extends Base
         $this->assertMatchesRegularExpression('#<nav data-slot="pager" aria-label="Pagination">\s*<span>1–60 of 250</span>\s*<div>\s*<a href="[^"]*" rel="next">Next</a>\s*</div>\s*</nav>#', $body);
     }
 
+    /**
+     * One page: the pager shows its range alone, with no empty link row.
+     *
+     * @dataProvider harborModes
+     */
+    #[DataProvider('harborModes')]
+    public function testASinglePageHasARangeAndNoLinks(string $mode): void
+    {
+        $this->useHarborMode($mode);
+        $this->t->respondJson(['MediaContainer' => ['Directory' => [['key' => '1', 'type' => 'movie', 'title' => 'Movies']]]]);
+        $this->t->respondJson(['MediaContainer' => ['totalSize' => 1, 'librarySectionID' => 1, 'Metadata' => [['ratingKey' => '1', 'type' => 'movie', 'title' => 'Only']]]]);
+        $ref = $this->container['matineeRefSigner']->sign($this->owner, $this->server, '1', 'browse', PlexPaths::sectionAll('1'), 3600);
+        $body = $this->get('MatineeBrowseController', 'listing', ['ref' => $ref])->body();
+        $this->assertMatchesRegularExpression('#<nav data-slot="pager" aria-label="Pagination">\s*<span>1–1 of 1</span>\s*</nav>#', $body);
+    }
+
     /** @dataProvider harborModes */
     #[DataProvider('harborModes')]
     public function testAnUntitledSectionIsLabelledLibrary(string $mode): void

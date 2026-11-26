@@ -38,8 +38,9 @@
 <?php endif ?>
 
 <?php if (! $pastEnd && $page['total'] > 0): ?>
-<nav data-slot="pager" aria-label="<?= t('Pagination') ?>">
+<nav data-slot="pager" aria-label="<?= $this->text->e(t('Pagination')) ?>">
     <span><?= t('%d–%d of %d', $page['start'] + 1, min($page['start'] + $page['pageSize'], $page['total']), $page['total']) ?></span>
+    <?php if ($prev !== null || $next !== null): ?>
     <div>
         <?php if ($prev !== null): ?>
         <a href="<?= $this->url->href('MatineeBrowseController', 'listing', ['plugin' => 'Matinee', 'ref' => $ref, 'start' => $prev]) ?>" rel="prev"><?= t('Previous') ?></a>
@@ -48,5 +49,6 @@
         <a href="<?= $this->url->href('MatineeBrowseController', 'listing', ['plugin' => 'Matinee', 'ref' => $ref, 'start' => $next]) ?>" rel="next"><?= t('Next') ?></a>
         <?php endif ?>
     </div>
+    <?php endif ?>
 </nav>
 <?php endif ?>
