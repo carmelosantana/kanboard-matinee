@@ -1137,6 +1137,9 @@ class PlayControllerTest extends Base
             $this->assertDoesNotMatchRegularExpression('#\son[a-z]+\s*=#i', $own[0], "page $i");
             $this->assertDoesNotMatchRegularExpression('#\sstyle\s*=|<script|<style#i', $own[0], "page $i");
         }
+        // The stage's content is its own sub-template, rendered and handed to matineeKit->stage(); no output buffering.
+        $this->assertFileExists(__DIR__.'/../Template/play/stage_content.php');
+        $this->assertStringNotContainsString('ob_start', (string) file_get_contents(__DIR__.'/../Template/play/player.php'));
         foreach (glob(__DIR__.'/../Template/play/*.php') as $file) {
             $this->assertDoesNotMatchRegularExpression('#<script|<style|\sstyle=|\son[a-z]+=#i', (string) file_get_contents($file), basename($file));
         }
