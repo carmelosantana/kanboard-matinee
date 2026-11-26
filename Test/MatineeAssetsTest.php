@@ -201,6 +201,8 @@ class MatineeAssetsTest extends Base
             $this->assertStringContainsString($selector, $css, $selector);
         }
         $this->assertMatchesRegularExpression('#\[data-slot="stage"\] :is\(video, audio\)\s*\{[^}]*width:\s*100%#', $css);
+        // Matinee's own fallback breadcrumbs (no Harbor) flow on one line; Harbor's never carry the class.
+        $this->assertMatchesRegularExpression('#\.matinee-crumbs\s*\{[^}]*list-style:\s*none#', $css);
         foreach (['callout', 'empty', 'breadcrumbs'] as $kit) {
             $this->assertStringNotContainsString('data-slot="'.$kit.'"', $css, $kit);
         }

@@ -1,7 +1,8 @@
 /*
  * Matinee without Harbor 2.1's media module (plan "How assets load"): layout only, so posters, the pager and the
- * player fit a phone. No colour, type, motion or hover: pages inherit core's theme, and kit components (callout,
- * empty, breadcrumbs) are core-styled or Harbor 2.0's, never styled here.
+ * player fit a phone. No colour, type, motion or hover: pages inherit core's theme. Kit components (callout, empty,
+ * breadcrumbs) are core-styled or Harbor 2.0's and never styled here by data-slot; .matinee-crumbs is only on
+ * Matinee's own breadcrumbs partial, which renders without Harbor.
  */
 [data-slot="media-grid"] {
     display: grid;
@@ -11,11 +12,10 @@
     padding: 0;
     list-style: none;
 }
-[data-slot="media-card"],
-[data-slot="media-card-link"] {
+[data-slot="media-card"], [data-slot="media-card-link"] {
     display: flex;
     flex-direction: column;
-    gap: 0.2em;
+    gap: .2em;
     min-width: 0;
 }
 [data-slot="media-card-art"] {
@@ -25,7 +25,7 @@
 }
 [data-slot="media-card-art"]:empty {
     border: 1px dashed currentColor;
-    opacity: 0.3;
+    opacity: .3;
 }
 [data-slot="media-card-art"] img {
     display: block;
@@ -33,16 +33,19 @@
     height: 100%;
     object-fit: cover;
 }
-[data-slot="pager"] {
+[data-slot="pager"], [data-slot="pager"] div, .matinee-crumbs {
     display: flex;
     flex-wrap: wrap;
+    gap: .5em 1em;
+}
+[data-slot="pager"] {
     justify-content: space-between;
-    gap: 0.5em 1em;
     margin: 1em 0;
 }
-[data-slot="pager"] div {
-    display: flex;
-    gap: 1em;
+.matinee-crumbs {
+    margin: 0;
+    padding: 0;
+    list-style: none;
 }
 [data-slot="stage"] :is(video, audio) {
     display: block;
