@@ -201,6 +201,9 @@ class MatineeAssetsTest extends Base
             $this->assertStringContainsString($selector, $css, $selector);
         }
         $this->assertMatchesRegularExpression('#\[data-slot="stage"\] :is\(video, audio\)\s*\{[^}]*width:\s*100%#', $css);
+        // A tall video fits the viewport; long titles wrap inside their card instead of widening the grid.
+        $this->assertMatchesRegularExpression('#\[data-slot="stage"\] :is\(video, audio\)\s*\{[^}]*max-height:\s*80vh#', $css);
+        $this->assertMatchesRegularExpression('#\[data-slot="media-card"\], \[data-slot="media-card-link"\]\s*\{[^}]*overflow-wrap:\s*anywhere#', $css);
         // Matinee's own fallback breadcrumbs (no Harbor) flow on one line; Harbor's never carry the class.
         $this->assertMatchesRegularExpression('#\.matinee-crumbs\s*\{[^}]*list-style:\s*none#', $css);
         foreach (['callout', 'empty', 'breadcrumbs'] as $kit) {
