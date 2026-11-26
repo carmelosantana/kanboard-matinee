@@ -25,6 +25,12 @@ class Plugin extends Base
     /** The Harbor whose media module styles Matinee's pages; plugin.json recommends it at this version. */
     public const HARBOR_MIN = '2.1.0';
 
+    /** The HTML pages, [lowercased controller => lowercased actions]: only these ask Harbor for kit modules. */
+    public const KIT_PAGES = [
+        'matineebrowsecontroller' => ['index', 'server', 'listing'],
+        'matineeplaycontroller' => ['play'],
+    ];
+
     public function initialize(): void
     {
         // Without sodium (token sealing) or curl (pinned outbound requests) Matinee can't run safely:
@@ -108,12 +114,6 @@ class Plugin extends Base
         $this->hook->on('template:dashboard:sidebar', ['template' => 'Matinee:dashboard/sidebar']);
         $this->hook->on('kit:modules', $this->kitModules(...));
     }
-
-    /** The HTML pages, [lowercased controller => lowercased actions]: only these ask Harbor for kit modules. */
-    public const KIT_PAGES = [
-        'matineebrowsecontroller' => ['index', 'server', 'listing'],
-        'matineeplaycontroller' => ['play'],
-    ];
 
     /**
      * Harbor's kit:modules listener, run by Harbor's loader on app.bootstrap: media and nav on Matinee's HTML pages
