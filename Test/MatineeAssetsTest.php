@@ -123,7 +123,12 @@ class MatineeAssetsTest extends Base
         $this->assertSame([], array_values(array_filter($this->css(), static fn (string $f): bool => str_contains($f, 'Matinee'))));
     }
 
-    /** @return array<string, array{string, string, list<string>, list<string>}> */
+    /**
+     * [controller, action, with Harbor 2.1, with Harbor 2.0, routed plugin]. A Matinee controller name routed to core
+     * (plugin '') or to another plugin is not a Matinee page.
+     *
+     * @return array<string, array{string, string, list<string>, list<string>, string}>
+     */
     public static function kitModuleRoutes(): array
     {
         $routes = [];
@@ -134,38 +139,41 @@ class MatineeAssetsTest extends Base
             [self::BRW, 'art', false], ['MatineePlayController', 'media', false], ['MatineePlayController', 'hlsStart', false],
             ['MatineePlayController', 'keepalive', false], ['MatineePlayController', 'hlsProxy', false],
             [self::BRW, 'play', false], ['MatineeServerController', 'index', false], ['MatineeAdminController', 'show', false],
-        ] as [$controller, $action, $page]) {
-            $routes["$controller::$action"] = [$controller, $action, $page ? ['media', 'nav'] : [], $page ? ['float', 'nav'] : []];
+            ['MatineePlayController', 'play', false, ''], [self::BRW, 'listing', false, 'Other'],
+        ] as $row) {
+            [$controller, $action, $page] = $row;
+            $plugin = $row[3] ?? 'Matinee';
+            $routes[($plugin === '' ? 'core' : $plugin)." $controller::$action"] = [$controller, $action, $page ? ['media', 'nav'] : [], $page ? ['float', 'nav'] : [], $plugin];
         }
         return $routes;
     }
 
     /** @dataProvider kitModuleRoutes */
     #[DataProvider('kitModuleRoutes')]
-    public function testKitModulesMatchTheTableWithHarbor21(string $controller, string $action, array $harbor, array $harbor20): void
+    public function testKitModulesMatchTheTableWithHarbor21(string $controller, string $action, array $harbor, array $harbor20, string $plugin): void
     {
         $this->withHarbor();
-        $this->bootstrap($controller, $action);
-        $this->assertSame($harbor, $this->kitModules($controller));
+        $this->bootstrap($controller, $action, $plugin);
+        $this->assertSame($harbor, $this->kitModules($controller, $plugin));
         $this->assertSame($harbor === [] ? 0 : 1, count(array_filter($this->css(), static fn (string $f): bool => str_ends_with($f, '/kit-media.css'))));
     }
 
     /** @dataProvider kitModuleRoutes */
     #[DataProvider('kitModuleRoutes')]
-    public function testKitModulesMatchTheTableWithHarbor20(string $controller, string $action, array $harbor, array $harbor20): void
+    public function testKitModulesMatchTheTableWithHarbor20(string $controller, string $action, array $harbor, array $harbor20, string $plugin): void
     {
         $this->withHarbor20();
-        $this->bootstrap($controller, $action);
-        $this->assertSame($harbor20, $this->kitModules($controller));
+        $this->bootstrap($controller, $action, $plugin);
+        $this->assertSame($harbor20, $this->kitModules($controller, $plugin));
         $this->assertSame([], array_values(array_filter($this->log->lines, static fn (string $l): bool => str_contains($l, 'unknown kit:modules'))));
         $this->assertSame([], array_values(array_filter($this->css(), static fn (string $f): bool => str_ends_with($f, '/kit-media.css'))));
     }
 
     /** What every kit:modules listener asks for on the routed request, as Harbor's loader merges them. */
-    private function kitModules(string $controller): array
+    private function kitModules(string $controller, string $plugin): array
     {
         $requested = [];
-        $this->container['hook']->merge('kit:modules', $requested, [$controller, 'Matinee']);
+        $this->container['hook']->merge('kit:modules', $requested, [$controller, $plugin === '' ? null : $plugin]);
         return $requested;
     }
 
