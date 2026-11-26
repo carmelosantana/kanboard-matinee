@@ -314,6 +314,7 @@ class BrowseControllerTest extends Base
 
     /**
      * P3 Task 19: movies, episodes and tracks link to matinee/play by their play ref; nothing else does.
+     * (A Play href of `browseRef ?? playRef` passes too, and is equivalent: no item has both refs.)
      *
      * @dataProvider harborModes
      */
