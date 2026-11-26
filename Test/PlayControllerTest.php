@@ -1,6 +1,7 @@
 <?php
 require_once 'tests/units/Base.php';
 require_once __DIR__.'/support/ControllerHarness.php';
+require_once __DIR__.'/support/HarborFixture.php';
 
 use KanboardTests\units\Base;
 use Kanboard\Core\Controller\AccessForbiddenException;
@@ -43,6 +44,7 @@ class MatineePlayControllerSpy extends MatineePlayController
 class PlayControllerTest extends Base
 {
     use MatineeControllerHarness;
+    use MatineeHarborFixture;
 
     private const PLAY = 'MatineePlayController';
     private const MP3_PART = '/library/parts/5001/1700000000/file.mp3';
@@ -1017,8 +1019,25 @@ class PlayControllerTest extends Base
         return $this->play($this->movieRef($this->owner));
     }
 
-    public function testTheAudioPageSourcesTheDirectPartOrTheTranscode(): void
+    /** The hidden message line player.js fills: a kit error callout, with core's alert classes only without Harbor. */
+    private function message(string $mode): string
     {
+        return '<p class="matinee-player-message'.($mode === 'core' ? ' alert alert-error' : '').'" data-slot="callout" data-tone="error" role="alert" hidden></p>';
+    }
+
+    /** The media element sits in the stage, after the title (and subtitle), before the message. */
+    private function assertOnTheStage(string $body, string $tag, string $mode): void
+    {
+        $this->assertSame(1, preg_match('#<div data-slot="stage"[^>]*>\s*<h2 data-float-controls>.*?</div>#s', $body, $stage), $mode);
+        $this->assertStringContainsString($tag, $stage[0], $mode);
+        $this->assertStringContainsString($this->message($mode), $stage[0], $mode);
+    }
+
+    /** @dataProvider harborModes */
+    #[DataProvider('harborModes')]
+    public function testTheAudioPageSourcesTheDirectPartOrTheTranscode(string $mode): void
+    {
+        $this->useHarborMode($mode);
         foreach (['item-track-mp3' => '/library/parts/5001/1700000000/file.mp3', 'item-track-h263' => '/library/metadata/3003'] as $fixture => $r) {
             $this->queueItem($fixture);
             $ref = $this->ref($this->owner, 'media', '/library/metadata/'.($fixture === 'item-track-mp3' ? '3001' : '3003'));
@@ -1035,14 +1054,18 @@ class PlayControllerTest extends Base
             $this->assertTrue($this->container['token']->validateReusableCSRFToken($c[1]));
             $this->assertStringContainsString('data-matinee-error="'.self::CANNOT_PLAY.'"', $tag);
             $this->assertStringNotContainsString('<video', $body);
-            $this->assertStringContainsString('<p class="matinee-player-message" hidden></p>', $body);
+            $this->assertStringContainsString($this->message($mode), $body);
+            $this->assertOnTheStage($body, $tag, $mode);
             $this->assertStringContainsString('Fake Artist · Fake Album', $body);
             $this->assertStringNotContainsString('/library/', $body);
         }
     }
 
-    public function testTheMoviePageCarriesItsClaimedSessionAndTheReusableToken(): void
+    /** @dataProvider harborModes */
+    #[DataProvider('harborModes')]
+    public function testTheMoviePageCarriesItsClaimedSessionAndTheReusableToken(string $mode): void
     {
+        $this->useHarborMode($mode);
         $r = $this->moviePage();
         $body = $r->body();
         $this->assertSame(200, $r->code());
@@ -1062,7 +1085,10 @@ class PlayControllerTest extends Base
         $this->assertMatchesRegularExpression(self::attrUrl('data-matinee-keepalive', 'keepalive'), $tag);
         $this->assertStringContainsString('data-matinee-error="'.self::CANNOT_PLAY.'"', $tag);
         $this->assertStringContainsString('data-matinee-unsupported="'.self::UNSUPPORTED.'"', $tag);
-        $this->assertStringContainsString('<h2 class="matinee-player-title">Fake Old Movie</h2>', $body);
+        $this->assertStringContainsString('<h2 data-float-controls>Fake Old Movie</h2>', $body);
+        $this->assertOnTheStage($body, $tag, $mode);
+        // The breadcrumbs: Media, the server, then the item itself as the current page.
+        $this->assertStringContainsString('<span aria-current="page">Fake Old Movie</span>', $body);
         $this->assertMatchesRegularExpression('#<a href="[^"]*action=server[^"]*server_id='.$this->server.'[^"]*"[^>]*>Living room</a>#', $body);
         $this->assertMatchesRegularExpression('#<title>\s*Media\s*</title>#', $body);
         foreach (['/library/', 'plex.example.test', 'X-Plex', '/data/movies', self::TOKEN] as $raw) {
@@ -1070,8 +1096,11 @@ class PlayControllerTest extends Base
         }
     }
 
-    public function testAHostileTitleAndSubtitleAreEscaped(): void
+    /** @dataProvider harborModes */
+    #[DataProvider('harborModes')]
+    public function testAHostileTitleAndSubtitleAreEscaped(string $mode): void
     {
+        $this->useHarborMode($mode);
         $item = json_decode((string) file_get_contents(__DIR__.'/fixtures/plex/item-track-mp3.json'), true);
         $item['MediaContainer']['Metadata'][0]['title'] = '<img src=x onerror=alert(1)>"';
         $item['MediaContainer']['Metadata'][0]['parentTitle'] = '<b>bold</b>';
@@ -1084,10 +1113,16 @@ class PlayControllerTest extends Base
         $this->assertMatchesRegularExpression('#<a href="[^"]*action=server[^"]*"[^>]*>&lt;img src=x onerror=alert\(2\)&gt;</a>#', $body);
         $this->assertStringNotContainsString('<img src=x', $body);
         $this->assertStringNotContainsString('<b>bold', $body);
+        $this->assertStringContainsString('<h2 data-float-controls>&lt;img src=x onerror=alert(1)&gt;&quot;</h2>', $body);
+        $this->assertStringContainsString('<span aria-current="page">&lt;img src=x onerror=alert(1)&gt;&quot;</span>', $body);
+        $this->assertStringNotContainsString('&amp;lt;', $body, 'escaped once');
     }
 
-    public function testThePlayerPagesCarryNoInlineCode(): void
+    /** @dataProvider harborModes */
+    #[DataProvider('harborModes')]
+    public function testThePlayerPagesCarryNoInlineCode(string $mode): void
     {
+        $this->useHarborMode($mode);
         $pages = [$this->moviePage()->body()];
         $this->queueItem('item-track-mp3');
         $pages[] = $this->play($this->ref($this->owner, 'media', '/library/metadata/3001'))->body();
@@ -1098,7 +1133,7 @@ class PlayControllerTest extends Base
                 $this->assertStringContainsString(' src="', $script, "page $i");
             }
             // Core's layout draws avatars with style=; Matinee's own markup (the crumbs to the message line) has none.
-            $this->assertSame(1, preg_match('#<h2 class="matinee-crumbs">.*<p class="matinee-player-message" hidden></p>#s', $body, $own), "page $i");
+            $this->assertSame(1, preg_match('#data-slot="breadcrumbs".*'.preg_quote($this->message($mode), '#').'#s', $body, $own), "page $i");
             $this->assertDoesNotMatchRegularExpression('#\son[a-z]+\s*=#i', $own[0], "page $i");
             $this->assertDoesNotMatchRegularExpression('#\sstyle\s*=|<script|<style#i', $own[0], "page $i");
         }

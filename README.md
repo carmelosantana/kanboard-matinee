@@ -163,6 +163,10 @@ refused whole.
 
 ### The player page
 
+With Harbor 2.1 or later the player sits on a dark stage, whatever the theme, under breadcrumbs that end at the
+item. While media plays, the title fades after a few idle seconds and comes back when you move. Without Harbor
+the page is core-styled, and the player takes the page's full width.
+
 - **Ping.** A video page pings Matinee every 30 seconds, so a paused film keeps its slot. If a ping is refused
   (the session was stopped, or the server is no longer yours to browse), the page reloads and claims a fresh
   session. A second refusal within two minutes stops trying and shows the error instead of looping.
