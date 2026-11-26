@@ -10,6 +10,8 @@
  *   runs on pagehide, on a fatal hls.js error, on a media error and when nothing can play, so a broken player never
  *   holds its slot. A second ping-driven reload within 120 s halts and shows data-matinee-error instead of looping.
  * - A page restored from the back/forward cache reloads: its session was stopped when it was hidden.
+ * - On a kit stage (Harbor), audio and video mark the stage with data-playing while media plays, so Harbor's float
+ *   kit fades the [data-float-controls] title after a few idle seconds; pause, ended and an error clear the mark.
  */
 (function () {
     'use strict';
@@ -74,9 +76,21 @@
         halt();
     });
 
+    var stage = media.closest ? media.closest('[data-slot="stage"]') : null;
+
     media.addEventListener('error', function () {
+        stage && stage.removeAttribute('data-playing');
         show(attr('error'));
         halt();
+    });
+    media.addEventListener('playing', function () {
+        stage && stage.setAttribute('data-playing', '');
+    });
+    media.addEventListener('pause', function () {
+        stage && stage.removeAttribute('data-playing');
+    });
+    media.addEventListener('ended', function () {
+        stage && stage.removeAttribute('data-playing');
     });
 
     if (!hlsPage) {

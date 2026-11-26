@@ -226,6 +226,16 @@ class PlayerAssetsTest extends Base
         $this->assertMatchesRegularExpression("#setInterval\(function \(\) \{\s*post\(attr\('keepalive'\)[\s\S]*?\}, 300000\);#", $js);
     }
 
+    /** It marks the stage with an attribute and leaves the rest to Harbor's kit: it never calls the kit or builds markup. */
+    public function testThePlayerNeverReachesForTheKitOrMarkup(): void
+    {
+        $js = self::playerJs();
+        $this->assertStringContainsString("closest('[data-slot=\"stage\"]')", $js);
+        foreach (['Kit', 'innerHTML', 'eval', 'new Function'] as $bad) {
+            $this->assertStringNotContainsString($bad, $js, $bad);
+        }
+    }
+
     public function testThePlayerNeverEvaluatesOrInjectsMarkup(): void
     {
         $js = self::playerJs();

@@ -11,9 +11,10 @@ const RELOAD_KEY = 'matinee-ping-reload';
 
 /**
  * Runs player.js once. Options: kind ('hls' or 'audio'), hls (window.Hls present and supported), native
- * (canPlayType's answer), pingStatus, storage (a Map, or 'throws'). Returns what it did.
+ * (canPlayType's answer), pingStatus, storage (a Map, or 'throws'), stage (the media sits on a kit stage: closest()
+ * finds it; otherwise closest() answers null, as on a page without one). Returns what it did.
  */
-function load({ kind = 'hls', hls = true, native = '', pingStatus = 204, storage = new Map() } = {}) {
+function load({ kind = 'hls', hls = true, native = '', pingStatus = 204, storage = new Map(), stage = false } = {}) {
     const calls = [];
     const timers = new Map();
     const cleared = [];
@@ -25,8 +26,15 @@ function load({ kind = 'hls', hls = true, native = '', pingStatus = 204, storage
         kind, src: SRC, stop: '/stop', ping: '/ping', keepalive: '/keepalive', session: 'S-uuid', csrf: 'TOK',
         error: 'ERR', unsupported: 'UNS',
     };
+    const stageEl = {
+        attrs: new Map(),
+        setAttribute(n, v) { this.attrs.set(n, String(v)); },
+        removeAttribute(n) { this.attrs.delete(n); },
+        hasAttribute(n) { return this.attrs.has(n); },
+    };
     const media = {
         srcSet: [],
+        closest: (s) => (stage && s === '[data-slot="stage"]' ? stageEl : null),
         getAttribute: (n) => (n.startsWith('data-matinee-') ? attrs[n.slice(13)] ?? null : null),
         addEventListener: (e, f) => { mediaOn[e] = f; },
         canPlayType: (type) => { calls.push(['canPlayType', type]); return native; },
@@ -67,7 +75,7 @@ function load({ kind = 'hls', hls = true, native = '', pingStatus = 204, storage
     vm.runInNewContext(SOURCE, ctx);
     const every = (ms) => [...timers.values()].filter((t) => t.ms === ms);
     return {
-        media, message, win, mediaOn, fetches, beacons, cleared, storage,
+        media, message, win, mediaOn, fetches, beacons, cleared, storage, stage: stageEl,
         get reloads() { return reloads; },
         get player() { return player; },
         intervals: () => [...timers.values()].map((t) => t.ms).sort((a, b) => a - b),
@@ -276,4 +284,40 @@ test('the bfcache reload is not counted against the ping reloads', () => {
     const p = load({ storage });
     p.win.pageshow({ persisted: true });
     assert.equal(storage.has(RELOAD_KEY), false);
+});
+
+test('on a stage, playing marks it for audio and video, and pause and ended clear the mark', () => {
+    for (const kind of ['hls', 'audio']) {
+        const p = load({ kind, stage: true });
+        assert.equal(p.stage.hasAttribute('data-playing'), false, kind);
+        p.mediaOn.playing();
+        assert.equal(p.stage.hasAttribute('data-playing'), true, kind);
+        p.mediaOn.pause();
+        assert.equal(p.stage.hasAttribute('data-playing'), false, kind);
+        p.mediaOn.playing();
+        p.mediaOn.ended();
+        assert.equal(p.stage.hasAttribute('data-playing'), false, kind);
+    }
+});
+
+test('on a stage, a media error clears the mark, shows the error and halts once', async () => {
+    for (const kind of ['hls', 'audio']) {
+        const p = load({ kind, stage: true });
+        p.mediaOn.playing();
+        p.mediaOn.error();
+        p.mediaOn.error();
+        assert.equal(p.stage.hasAttribute('data-playing'), false, kind);
+        assert.equal(p.message.text, 'ERR', kind);
+        assert.equal(p.message.hidden, false, kind);
+        assert.equal(p.beacons.length, kind === 'hls' ? 1 : 0, kind);
+    }
+});
+
+test('without a stage, playing, pause and ended are harmless', () => {
+    for (const kind of ['hls', 'audio']) {
+        const p = load({ kind });
+        for (const e of ['playing', 'pause', 'ended', 'error']) p.mediaOn[e]();
+        assert.equal(p.stage.attrs.size, 0, kind);
+        assert.equal(p.message.text, 'ERR', kind);
+    }
 });
