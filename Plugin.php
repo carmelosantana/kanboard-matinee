@@ -6,6 +6,7 @@ use Kanboard\Core\Security\Role;
 use Kanboard\Plugin\Matinee\Crypto\KeyStore;
 use Kanboard\Plugin\Matinee\Crypto\RefSigner;
 use Kanboard\Plugin\Matinee\Crypto\Subkeys;
+use Kanboard\Plugin\Matinee\Helper\MatineeKitHelper;
 use Kanboard\Plugin\Matinee\Http\CurlTransport;
 use Kanboard\Plugin\Matinee\Http\PlexClient;
 use Kanboard\Plugin\Matinee\Http\PlexTransport;
@@ -21,6 +22,9 @@ use Kanboard\Plugin\Matinee\Model\TranscodeModel;
 
 class Plugin extends Base
 {
+    /** The Harbor whose media module styles Matinee's pages; plugin.json recommends it at this version. */
+    public const HARBOR_MIN = '2.1.0';
+
     public function initialize(): void
     {
         // Without sodium (token sealing) or curl (pinned outbound requests) Matinee can't run safely:
@@ -95,6 +99,8 @@ class Plugin extends Base
         $this->dispatcher->addListener('app.bootstrap', [$this, 'sendReferrerPolicy']);
         // The player (C6a): only matinee/play widens the CSP and loads hls.js and player.js, before core copies the rules.
         $this->dispatcher->addListener('app.bootstrap', [$this, 'playerRoute']);
+        // The bridge to Harbor's kit; it reads which Harbor is loaded when a page renders.
+        $this->helper->register('matineeKit', MatineeKitHelper::class);
         $this->hook->on('template:user:sidebar:actions', ['template' => 'Matinee:user/sidebar']);
         $this->hook->on('template:config:sidebar', ['template' => 'Matinee:config/sidebar']);
         // Browse is reached from the dashboard (ruling B5); its pages are styled by one stylesheet, no inline CSS.

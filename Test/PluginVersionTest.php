@@ -32,7 +32,17 @@ class PluginVersionTest extends Base
         $this->assertSame('MIT', $json['license']);
         $this->assertSame('>=8.4', $json['php_version']);
         $this->assertSame([], $json['requires']);
-        $this->assertSame([], $json['recommends']);
+    }
+
+    /** Harbor is recommended, never required, at the version the media module ships in (plan Q8). */
+    public function testHarborIsRecommendedAtHarborMin(): void
+    {
+        $json = json_decode(file_get_contents(__DIR__.'/../plugin.json'), true);
+        $this->assertSame([], $json['requires']);
+        $this->assertSame(['Harbor'], array_column($json['recommends'], 'plugin'));
+        $this->assertSame('2.1.0', Plugin::HARBOR_MIN);
+        $this->assertSame(Plugin::HARBOR_MIN, $json['recommends'][0]['min_version']);
+        $this->assertSame('draws the media library and player with the suite\'s design system', $json['recommends'][0]['reason']);
     }
 
     public static function extensionSets(): array

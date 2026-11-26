@@ -28,6 +28,9 @@ Watch-together rooms and playlists come in later phases (see [Roadmap](#roadmap)
 - PHP `>=8.4` with the `sodium` and `curl` extensions. Without either one Matinee shows admins a notice and
   does nothing else.
 
+- Harbor `>=2.1.0` is recommended, not required. With it the browse pages and the player use the suite's design
+  system and follow each user's theme. Without it (or with an older Harbor) Matinee falls back to core's look.
+
 No other plugin is needed. Nothing is installed on the Plex server, and viewers need no Plex account.
 
 ## Install
