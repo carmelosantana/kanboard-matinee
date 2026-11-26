@@ -24,7 +24,7 @@ class BrowseControllerTest extends Base
     private const JPEG = "\xFF\xD8\xFF\xE0fake-jpeg-bytes";
     private const THUMB = '/library/metadata/101/thumb/1700000000';
     private const UNREACHABLE = 'Could not reach that server.';
-    private const CSS = 'plugins/Matinee/Assets/css/matinee.css';
+    private const CSS = 'plugins/Matinee/Assets/css/matinee-fallback.css';
 
     private int $owner;
     private int $friend;
@@ -609,7 +609,7 @@ class BrowseControllerTest extends Base
         foreach ($responses as $label => $r) {
             $this->assertMatchesRegularExpression('#<link rel="stylesheet" href="[^"]*'.preg_quote(self::CSS, '#').'\?\d+"#', $r->body(), $label);
         }
-        $this->assertFileExists(__DIR__.'/../Assets/css/matinee.css');
+        $this->assertFileExists(__DIR__.'/../Assets/css/matinee-fallback.css');
         $responses['art'] = $this->art($this->artRef($this->owner));
         $responses['refused art'] = $this->art('nope');
         foreach ($responses as $label => $r) {

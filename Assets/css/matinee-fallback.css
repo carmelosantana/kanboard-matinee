@@ -1,0 +1,51 @@
+/*
+ * Matinee without Harbor 2.1's media module (plan "How assets load"): layout only, so posters, the pager and the
+ * player fit a phone. No colour, type, motion or hover: pages inherit core's theme, and kit components (callout,
+ * empty, breadcrumbs) are core-styled or Harbor 2.0's, never styled here.
+ */
+[data-slot="media-grid"] {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr));
+    gap: 1em;
+    margin: 0 0 1em;
+    padding: 0;
+    list-style: none;
+}
+[data-slot="media-card"],
+[data-slot="media-card-link"] {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2em;
+    min-width: 0;
+}
+[data-slot="media-card-art"] {
+    display: block;
+    aspect-ratio: 1;
+    overflow: hidden;
+}
+[data-slot="media-card-art"]:empty {
+    border: 1px dashed currentColor;
+    opacity: 0.3;
+}
+[data-slot="media-card-art"] img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+[data-slot="pager"] {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5em 1em;
+    margin: 1em 0;
+}
+[data-slot="pager"] div {
+    display: flex;
+    gap: 1em;
+}
+[data-slot="stage"] :is(video, audio) {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+}

@@ -112,9 +112,19 @@ abstract class MatineeBaseController extends BaseController
         return (string) parse_url((string) $server['base_url'], PHP_URL_HOST);
     }
 
-    /** A page in the dashboard layout, titled Media: the browse pages and the player. */
+    /** Linked on Matinee's pages unless Harbor 2.1's media module styles them: layout only, colours from core. */
+    public const FALLBACK_CSS = 'plugins/Matinee/Assets/css/matinee-fallback.css';
+
+    /**
+     * A page in the dashboard layout, titled Media: the browse pages and the player. Without Harbor 2.1 it links the
+     * fallback stylesheet, hooked here so it comes after the kit's.
+     */
     protected function renderMedia(string $template, array $params, int $status = 200): void
     {
+        $css = ['template' => self::FALLBACK_CSS];
+        if (! $this->helper->matineeKit->harbor() && ! in_array($css, $this->hook->getListeners('template:layout:css'), true)) {
+            $this->hook->on('template:layout:css', $css);
+        }
         $this->response->html($this->helper->layout->dashboard($template, $params + [
             'user' => $this->userModel->getById($this->actorId()),
             'title' => t('Media'),

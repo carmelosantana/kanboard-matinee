@@ -103,9 +103,30 @@ class Plugin extends Base
         $this->helper->register('matineeKit', MatineeKitHelper::class);
         $this->hook->on('template:user:sidebar:actions', ['template' => 'Matinee:user/sidebar']);
         $this->hook->on('template:config:sidebar', ['template' => 'Matinee:config/sidebar']);
-        // Browse is reached from the dashboard (ruling B5); its pages are styled by one stylesheet, no inline CSS.
+        // Browse is reached from the dashboard (ruling B5). Its pages carry no inline CSS: Harbor's kit modules style
+        // them (below), else MatineeBaseController::renderMedia() links the small fallback. Nothing loads sitewide.
         $this->hook->on('template:dashboard:sidebar', ['template' => 'Matinee:dashboard/sidebar']);
-        $this->hook->on('template:layout:css', ['template' => 'plugins/Matinee/Assets/css/matinee.css']);
+        $this->hook->on('kit:modules', $this->kitModules(...));
+    }
+
+    /** The HTML pages, [lowercased controller => lowercased actions]: only these ask Harbor for kit modules. */
+    public const KIT_PAGES = [
+        'matineebrowsecontroller' => ['index', 'server', 'listing'],
+        'matineeplaycontroller' => ['play'],
+    ];
+
+    /**
+     * Harbor's kit:modules listener, run by Harbor's loader on app.bootstrap: media and nav on Matinee's HTML pages
+     * with Harbor 2.1 (media pulls float), float and nav with an older Harbor (which has no media module), and
+     * nothing on art, streams or JSON. The router keeps names as typed and PHP dispatches them in any case.
+     */
+    public function kitModules(string $controller, ?string $plugin): array
+    {
+        $pages = self::KIT_PAGES[strtolower($controller)] ?? [];
+        if (strtolower((string) $plugin) !== 'matinee' || ! in_array(strtolower($this->router->getAction()), $pages, true)) {
+            return [];
+        }
+        return $this->helper->matineeKit->harbor() ? ['media', 'nav'] : ['float', 'nav'];
     }
 
     /** [controller, actions, lowest application role]: every Matinee action. */

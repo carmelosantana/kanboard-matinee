@@ -1,10 +1,12 @@
 <?php
 require_once 'tests/units/Base.php';
 require_once __DIR__.'/support/ControllerHarness.php';
+require_once __DIR__.'/support/HarborFixture.php';
 
 use KanboardTests\units\Base;
 use Kanboard\Middleware\BootstrapMiddleware;
 use Kanboard\Plugin\Matinee\Plugin;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Contracts\EventDispatcher\Event;
 
 /**
@@ -14,6 +16,7 @@ use Symfony\Contracts\EventDispatcher\Event;
 class PlayerAssetsTest extends Base
 {
     use MatineeReleasesContainer;
+    use MatineeHarborFixture;
 
     private const HLS = 'plugins/Matinee/Assets/vendor/hls.js/hls.min.js';
     private const PLAYER = 'plugins/Matinee/Assets/js/player.js';
@@ -140,6 +143,40 @@ class PlayerAssetsTest extends Base
             $this->bootstrap($controller, $action, $plugin);
             $this->assertSame($expected, $this->container['cspRules'], "$plugin $controller::$action");
             $this->assertSame($expected === self::CORE ? 0 : 2, count($this->js()) - $before, "$plugin $controller::$action");
+        }
+    }
+
+    // ── With Harbor loaded (plan "How assets load"): the kit changes none of this ─────────────────
+
+    /** @return array<string, array{string}> */
+    public static function harborLoadedModes(): array
+    {
+        return array_intersect_key(self::harborModes(), ['harbor20' => true, 'harbor' => true]);
+    }
+
+    /** @dataProvider harborLoadedModes */
+    #[DataProvider('harborLoadedModes')]
+    public function testWithHarborThePlayRouteStillAddsOnlyMediaAndWorkerSrc(string $mode): void
+    {
+        $this->useHarborMode($mode);
+        $this->container['cspRules'] = self::CORE;
+        $this->bootstrap('MatineePlayController', 'play');
+        $this->assertSame(self::CORE + ['media-src' => "'self' blob:", 'worker-src' => "'self' blob:"], $this->container['cspRules']);
+        $this->assertArrayNotHasKey('script-src', $this->container['cspRules']);
+        // Among Matinee's own scripts only: hls.js, then the player. No order across plugins is asserted.
+        $this->assertSame([self::HLS, self::PLAYER], array_values(array_filter($this->js(), static fn (string $f): bool => str_starts_with($f, 'plugins/Matinee/'))));
+    }
+
+    /** @dataProvider harborLoadedModes */
+    #[DataProvider('harborLoadedModes')]
+    public function testWithHarborTheBrowseRoutesKeepCoresRules(string $mode): void
+    {
+        $this->useHarborMode($mode);
+        foreach (['index', 'server', 'listing', 'art'] as $action) {
+            $this->container['cspRules'] = self::CORE;
+            $this->bootstrap('MatineeBrowseController', $action);
+            $this->assertSame(self::CORE, $this->container['cspRules'], $action);
+            $this->assertSame([], array_values(array_filter($this->js(), static fn (string $f): bool => str_starts_with($f, 'plugins/Matinee/'))), $action);
         }
     }
 
