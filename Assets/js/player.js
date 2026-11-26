@@ -11,7 +11,8 @@
  *   holds its slot. A second ping-driven reload within 120 s halts and shows data-matinee-error instead of looping.
  * - A page restored from the back/forward cache reloads: its session was stopped when it was hidden.
  * - On a kit stage (Harbor), audio and video mark the stage with data-playing while media plays, so Harbor's float
- *   kit fades the [data-float-controls] title after a few idle seconds; pause, ended and an error clear the mark.
+ *   kit fades the [data-float-controls] title after a few idle seconds; pause, ended and every error (show()) clear
+ *   the mark.
  */
 (function () {
     'use strict';
@@ -21,12 +22,15 @@
         return;
     }
     var message = document.querySelector('.matinee-player-message');
+    var stage = media.closest ? media.closest('[data-slot="stage"]') : null;
 
     function attr(name) {
         return media.getAttribute('data-matinee-' + name) || '';
     }
 
+    /** Every error path ends here: the media is no longer playing, so the stage loses its mark. */
     function show(text) {
+        stage && stage.removeAttribute('data-playing');
         if (message) {
             message.textContent = text;
             message.hidden = false;
@@ -76,10 +80,7 @@
         halt();
     });
 
-    var stage = media.closest ? media.closest('[data-slot="stage"]') : null;
-
     media.addEventListener('error', function () {
-        stage && stage.removeAttribute('data-playing');
         show(attr('error'));
         halt();
     });

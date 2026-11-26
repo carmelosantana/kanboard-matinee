@@ -321,3 +321,20 @@ test('without a stage, playing, pause and ended are harmless', () => {
         assert.equal(p.message.text, 'ERR', kind);
     }
 });
+
+test('on a stage, every error path clears the mark: a fatal hls.js error and a refused second reload too', async () => {
+    const p = load({ stage: true });
+    p.mediaOn.playing();
+    p.player.on_.hlsError('hlsError', { fatal: false });
+    assert.equal(p.stage.hasAttribute('data-playing'), true, 'a non-fatal error leaves it');
+    p.player.on_.hlsError('hlsError', { fatal: true });
+    assert.equal(p.stage.hasAttribute('data-playing'), false);
+    assert.equal(p.message.text, 'ERR');
+
+    const q = load({ stage: true, pingStatus: 403, storage: new Map([[RELOAD_KEY, String(Date.now())]]) });
+    q.mediaOn.playing();
+    await q.fire(30000);
+    assert.equal(q.reloads, 0);
+    assert.equal(q.stage.hasAttribute('data-playing'), false);
+    assert.equal(q.message.text, 'ERR');
+});
