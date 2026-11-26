@@ -29,7 +29,9 @@ Watch-together rooms and playlists come in later phases (see [Roadmap](#roadmap)
   does nothing else.
 
 - Harbor `>=2.1.0` is recommended, not required. With it the browse pages and the player use the suite's design
-  system and follow each user's theme. Without it (or with an older Harbor) Matinee falls back to core's look.
+  system and follow each user's theme. Harbor 2.0 draws the kit parts (breadcrumbs, messages, the player's stage)
+  but has no media module, so the poster grid and pager use Matinee's small fallback layout. Without Harbor,
+  Matinee falls back to core's look.
 
 No other plugin is needed. Nothing is installed on the Plex server, and viewers need no Plex account.
 
@@ -105,9 +107,10 @@ photos), then a library to see its items as a poster grid. Shows open into seaso
 albums and tracks.
 
 - **Two looks.** With Harbor 2.1 or later, the pages use the suite's design system: breadcrumbs, a poster grid
-  that takes two columns on a phone, and the user's theme (light, dark or auto) and density. Without Harbor
-  (or with an older one) the same markup gets a small layout-only stylesheet and core's colours, and messages
-  use core's alert boxes. Server and library lists are plain lists in both.
+  that takes two columns on a phone, and the user's theme (light, dark or auto) and density. Without Harbor the
+  same markup gets a small layout-only stylesheet and core's colours, and messages use core's alert boxes. With
+  Harbor 2.0 the breadcrumbs and messages are Harbor's, and only the grid and pager layout is the fallback's.
+  Server and library lists are plain lists in every case.
 - **Paging.** 60 items a page, with Previous and Next links. A link past the end of a library that has shrunk
   shows "Nothing to show here." and a link back to the first page.
 - **Posters are proxied.** Every image comes from Matinee, never from Plex directly, so the browser never sees
@@ -163,9 +166,10 @@ refused whole.
 
 ### The player page
 
-With Harbor 2.1 or later the player sits on a dark stage, whatever the theme, under breadcrumbs that end at the
-item. While media plays, the title fades after a few idle seconds and comes back when you move. Without Harbor
-the page is core-styled, and the player takes the page's full width.
+With Harbor (2.0 or later) the player sits on Harbor's dark stage, whatever the theme, under breadcrumbs that end
+at the item. While media plays, the title fades after a few idle seconds and comes back when you move. The
+player's size comes from Harbor 2.1's media module, or from Matinee's fallback with Harbor 2.0. Without Harbor
+the page is core-styled, and the player takes the page's full width, up to 80% of the window's height.
 
 - **Ping.** A video page pings Matinee every 30 seconds, so a paused film keeps its slot. If a ping is refused
   (the session was stopped, or the server is no longer yours to browse), the page reloads and claims a fresh
