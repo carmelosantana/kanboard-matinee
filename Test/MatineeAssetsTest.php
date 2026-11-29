@@ -138,7 +138,7 @@ class MatineeAssetsTest extends Base
             ['matineeplaycontroller', 'Play', true], [self::BRW, 'INDEX', true],
             [self::BRW, 'art', false], ['MatineePlayController', 'media', false], ['MatineePlayController', 'hlsStart', false],
             ['MatineePlayController', 'keepalive', false], ['MatineePlayController', 'hlsProxy', false],
-            [self::BRW, 'play', false], ['MatineeServerController', 'index', false], ['MatineeAdminController', 'show', false],
+            [self::BRW, 'play', false], ['MatineeServerController', 'index', false],
             ['MatineePlayController', 'play', false, ''], [self::BRW, 'listing', false, 'Other'],
         ] as $row) {
             [$controller, $action, $page] = $row;
@@ -175,6 +175,34 @@ class MatineeAssetsTest extends Base
         $requested = [];
         $this->container['hook']->merge('kit:modules', $requested, [$controller, $plugin === '' ? null : $plugin]);
         return $requested;
+    }
+
+    public function testKitModulesRequestSettingsOnlyForTheSettingsController(): void
+    {
+        $this->withHarbor();
+        $this->bootstrap('MatineeAdminController', 'show');
+        $this->assertCount(1, array_filter($this->css(), static fn (string $file): bool => str_ends_with($file, '/kit-settings.css')));
+
+        foreach (['show', 'save', 'toggle'] as $action) {
+            $this->bootstrap('MatineeAdminController', $action);
+            $this->assertSame(['settings'], $this->kitModules('MatineeAdminController', 'Matinee'));
+        }
+
+        foreach ([
+            ['MatineeServerController', 'index', 'Matinee'],
+            ['DashboardController', 'show', ''],
+            ['MatineeAdminController', 'show', 'Other'],
+        ] as [$controller, $action, $plugin]) {
+            $this->bootstrap($controller, $action, $plugin);
+            $this->assertSame([], $this->kitModules($controller, $plugin));
+        }
+    }
+
+    public function testAdminSettingsDoNotRequestAnUnknownModuleOnHarbor20(): void
+    {
+        $this->withHarbor20();
+        $this->bootstrap('MatineeAdminController', 'show');
+        $this->assertSame([], $this->kitModules('MatineeAdminController', 'Matinee'));
     }
 
     public function testWithoutHarborNoKitModuleLoads(): void

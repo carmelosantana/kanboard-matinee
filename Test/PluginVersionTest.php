@@ -41,7 +41,7 @@ class PluginVersionTest extends Base
         $this->assertSame([], $json['requires']);
         $this->assertSame(['Harbor'], array_column($json['recommends'], 'plugin'));
         $this->assertSame('2.1.0', Plugin::HARBOR_MIN);
-        $this->assertSame(Plugin::HARBOR_MIN, $json['recommends'][0]['min_version']);
+        $this->assertSame('2.3.0', $json['recommends'][0]['min_version']);
         $this->assertSame('draws the media library and player with the suite\'s design system', $json['recommends'][0]['reason']);
     }
 

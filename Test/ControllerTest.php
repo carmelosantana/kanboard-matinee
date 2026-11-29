@@ -538,13 +538,15 @@ class ControllerTest extends Base
         $this->container['matineeKeyStore'] = new KeyStore($this->keyDir, base64_encode($env));
         $body = $this->get(self::ADM, 'show')->body();
         $this->assertStringNotContainsString($notice, $body);
-        $this->assertStringContainsString('Encryption key: the MATINEE_KEY environment variable, key id '.KeyStore::keyIdFor($env), $body);
+        $this->assertStringContainsString('<span data-part="source">the MATINEE_KEY environment variable</span>', $body);
+        $this->assertStringContainsString('<code>'.KeyStore::keyIdFor($env).'</code>', $body);
         $this->assertStringNotContainsString(base64_encode($env), $body);
 
         $store = new KeyStore($this->keyDir, null);
         $this->container['matineeKeyStore'] = $store;
         $body = $this->get(self::ADM, 'show')->body();
-        $this->assertStringContainsString('Encryption key: the key file in the data directory, key id '.$store->activeKeyId(), $body);
+        $this->assertStringContainsString('<span data-part="source">the key file in the data directory</span>', $body);
+        $this->assertStringContainsString('<code>'.$store->activeKeyId().'</code>', $body);
         $this->assertStringNotContainsString($this->keyDir, $body);
     }
 
@@ -649,7 +651,7 @@ class ControllerTest extends Base
             $this->assertMatchesRegularExpression('#<input type="number" name="'.$name.'" id="form-'.$name.'" value="'.$value.'"[^>]*min="1"[^>]*max="1000"[^>]*required#', $page, $name);
         }
         $this->assertStringContainsString(
-            '<p class="form-help">Video sessions and transcoded music count. Keep the last limit under a quarter of PHP-FPM&#039;s pm.max_children.</p>',
+            '<p class="form-help" data-part="desc" id="matinee_stream_cap_global-desc">Video sessions and transcoded music count. Keep the last limit under a quarter of PHP-FPM&#039;s pm.max_children.',
             $page
         );
     }
@@ -703,7 +705,7 @@ class ControllerTest extends Base
         $this->assertMatchesRegularExpression('#<label for="form-matinee_inflight_global"[^>]*>Plex requests in flight on this Kanboard</label>#', $page);
         $this->assertMatchesRegularExpression('#<input type="number" name="matinee_inflight_global" id="form-matinee_inflight_global" value="12"[^>]*min="1"[^>]*max="1000"[^>]*required#', $page);
         $this->assertStringContainsString(
-            '<p class="form-help">Playlists, video segments, music, posters and listings Plex is answering at once, at most 4 per user. Keep it under half of PHP-FPM&#039;s pm.max_children.</p>',
+            '<p class="form-help" data-part="desc" id="matinee_inflight_global-desc">Playlists, video segments, music, posters and listings Plex is answering at once, at most 4 per user. Keep it under half of PHP-FPM&#039;s pm.max_children.',
             $page
         );
     }
@@ -785,10 +787,9 @@ class ControllerTest extends Base
         $this->assertStringContainsString('plex.example.test', $page);
         $this->assertStringNotContainsString(self::BASE, $page);
         $this->assertStringNotContainsString(self::TOKEN, $page);
-        $this->assertStringContainsString('<th>Shared</th>', $page);
-        $this->assertMatchesRegularExpression('#<td>\s*No\s*</td>#', $page);
+        $this->assertStringContainsString('Shared: No', $page);
         $this->container['matineeServerModel']->setShared($server, $this->owner, true);
-        $this->assertMatchesRegularExpression('#<td>\s*Yes\s*</td>#', $this->get(self::ADM, 'show')->body());
+        $this->assertStringContainsString('Shared: Yes', $this->get(self::ADM, 'show')->body());
 
         $this->call(self::ADM, 'toggle', ['server_id' => $server], ['enabled' => '0']);
         $this->assertSame(0, (int) $this->container['matineeServerModel']->get($server)['is_enabled']);

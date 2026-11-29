@@ -1,9 +1,12 @@
 # Changelog
 
-## Unreleased
+## [Unreleased]
 
 Version stays 0.1.0 and is not tagged. This covers the P1 foundation (servers and the sharing switch), P2
 browse and P3 playback.
+
+- Matinee's admin page now uses the Harbor 2.3 settings kit, with one Save bar and a separate Plex
+  server list with per-server Enable and Disable actions. Harbor remains optional.
 
 **Light scope (2026-11-20).** Per-project shares are gone before they ever shipped. A server is private to its
 owner or shared with every active Kanboard user, and a shared server is always the whole server. The

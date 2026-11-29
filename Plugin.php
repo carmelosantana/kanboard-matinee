@@ -22,10 +22,12 @@ use Kanboard\Plugin\Matinee\Model\TranscodeModel;
 
 class Plugin extends Base
 {
-    /** The Harbor whose media module styles Matinee's pages; plugin.json recommends it at this version. */
+    /** The first Harbor version with the media module. */
     public const HARBOR_MIN = '2.1.0';
 
-    /** The HTML pages, [lowercased controller => lowercased actions]: only these ask Harbor for kit modules. */
+    private const HARBOR_SETTINGS_MIN = '2.3.0';
+
+    /** The browse and player HTML pages, keyed by lowercase controller and action. */
     public const KIT_PAGES = [
         'matineebrowsecontroller' => ['index', 'server', 'listing'],
         'matineeplaycontroller' => ['play'],
@@ -116,14 +118,26 @@ class Plugin extends Base
     }
 
     /**
-     * Harbor's kit:modules listener, run by Harbor's loader on app.bootstrap: media and nav on Matinee's HTML pages
-     * with Harbor 2.1 (media pulls float), float and nav with an older Harbor (which has no media module), and
-     * nothing on art, streams or JSON. The router keeps names as typed and PHP dispatches them in any case.
+     * Requests settings for admin routes and media and nav for browse and play pages.
+     * Older Harbor versions get float and nav on browse and play pages until the media module is available.
+     * The router keeps names as typed and PHP dispatches them in any case.
      */
     public function kitModules(string $controller, ?string $plugin): array
     {
-        $pages = self::KIT_PAGES[strtolower($controller)] ?? [];
-        if (strtolower((string) $plugin) !== 'matinee' || ! in_array(strtolower($this->router->getAction()), $pages, true)) {
+        if (strtolower((string) $plugin) !== 'matinee') {
+            return [];
+        }
+
+        $controller = strtolower($controller);
+        if ($controller === 'matineeadmincontroller') {
+            $plugins = isset($this->container['pluginLoader']) ? $this->pluginLoader->getPlugins() : [];
+            $harbor = $plugins['Harbor'] ?? null;
+            return $harbor === null || version_compare($harbor->getPluginVersion(), self::HARBOR_SETTINGS_MIN, '>=')
+                ? ['settings'] : [];
+        }
+
+        $pages = self::KIT_PAGES[$controller] ?? [];
+        if (! in_array(strtolower($this->router->getAction()), $pages, true)) {
             return [];
         }
         return $this->helper->matineeKit->harbor() ? ['media', 'nav'] : ['float', 'nav'];
