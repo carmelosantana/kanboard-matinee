@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## 0.2.0 — 2026-11-30
 
 Version stays 0.1.0 and is not tagged. This covers the P1 foundation (servers and the sharing switch), P2
 browse and P3 playback.

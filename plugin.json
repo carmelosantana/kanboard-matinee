@@ -1,7 +1,7 @@
 {
     "name": "Matinee",
     "description": "Share a Plex server with everyone on your Kanboard.",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "author": "Carmelo Santana",
     "homepage": "https://github.com/carmelosantana/kanboard-matinee",
     "license": "MIT",
