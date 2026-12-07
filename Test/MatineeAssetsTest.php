@@ -7,6 +7,7 @@ use KanboardTests\units\Base;
 use Kanboard\Plugin\Matinee\Crypto\RefSigner;
 use Kanboard\Plugin\Matinee\Crypto\Subkeys;
 use Kanboard\Plugin\Matinee\Http\PlexPaths;
+use Kanboard\Plugin\Matinee\Plugin;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Contracts\EventDispatcher\Event;
 
@@ -169,12 +170,10 @@ class MatineeAssetsTest extends Base
         $this->assertSame([], array_values(array_filter($this->css(), static fn (string $f): bool => str_ends_with($f, '/kit-media.css'))));
     }
 
-    /** What every kit:modules listener asks for on the routed request, as Harbor's loader merges them. */
+    /** What Matinee's kit:modules listener asks for on the routed request. */
     private function kitModules(string $controller, string $plugin): array
     {
-        $requested = [];
-        $this->container['hook']->merge('kit:modules', $requested, [$controller, $plugin === '' ? null : $plugin]);
-        return $requested;
+        return (new Plugin($this->container))->kitModules($controller, $plugin === '' ? null : $plugin);
     }
 
     public function testKitModulesRequestSettingsOnlyForTheSettingsController(): void
