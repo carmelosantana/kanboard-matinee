@@ -191,8 +191,9 @@ class PlayerAssetsTest extends Base
     public function testBothRegisteredAssetsExist(): void
     {
         foreach (Plugin::PLAYER_JS as $file) {
-            // As AssetHelper::js() resolves it, from Kanboard's root.
-            $this->assertFileExists(ROOT_DIR.'/'.$file);
+            $prefix = 'plugins/Matinee/';
+            $this->assertStringStartsWith($prefix, $file);
+            $this->assertFileExists(__DIR__.'/../'.substr($file, strlen($prefix)));
         }
     }
 

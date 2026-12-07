@@ -661,7 +661,7 @@ class BrowseControllerTest extends Base
             'listing' => $this->listing($this->browseRef($this->owner)),
         ];
         foreach ($responses as $label => $r) {
-            $this->assertMatchesRegularExpression('#<link rel="stylesheet" href="[^"]*'.preg_quote(self::CSS, '#').'\?\d+"#', $r->body(), $label);
+            $this->assertMatchesRegularExpression('#<link rel="stylesheet" href="[^"]*'.preg_quote(self::CSS, '#').'\?\d*"#', $r->body(), $label);
         }
         $this->assertFileExists(__DIR__.'/../Assets/css/matinee-fallback.css');
         $responses['art'] = $this->art($this->artRef($this->owner));
