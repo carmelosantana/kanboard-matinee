@@ -114,6 +114,14 @@ class Plugin extends Base
         // Browse is reached from the dashboard (ruling B5). Its pages carry no inline CSS: Harbor's kit modules style
         // them (below), else MatineeBaseController::renderMedia() links the small fallback. Nothing loads sitewide.
         $this->hook->on('template:dashboard:sidebar', ['template' => 'Matinee:dashboard/sidebar']);
+        // Harbor's launcher and command palette list the library from this entry.
+        $this->hook->on('kit:apps', static fn (): array => [[
+            'id' => 'matinee.browse',
+            'label' => t('Media'),
+            'icon' => 'film',
+            'route' => ['MatineeBrowseController', 'index', 'plugin' => 'Matinee'],
+            'keywords' => ['video', 'music', 'library', 'matinee'],
+        ]]);
         $this->hook->on('kit:modules', $this->kitModules(...));
     }
 

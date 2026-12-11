@@ -2,7 +2,7 @@
     <header><h3><?= t('Plex servers') ?></h3></header>
     <div data-part="body">
         <?php if (empty($servers)): ?>
-            <p class="alert"><?= t('No Plex server is connected.') ?></p>
+            <p class="form-help"><?= t('No Plex server is connected.') ?></p>
         <?php else: ?>
             <div data-slot="record-list">
                 <?php foreach ($servers as $server): ?>
