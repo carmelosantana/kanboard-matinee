@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- List Matinee in Harbor's app launcher.
+- Required markers stay beside their fields, and the empty servers note is no longer a card inside a card.
+
 ## 0.2.0 — 2026-11-30
 
 Version stays 0.1.0 and is not tagged. This covers the P1 foundation (servers and the sharing switch), P2

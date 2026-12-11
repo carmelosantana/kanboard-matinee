@@ -18,7 +18,7 @@
 
     <?php
     $limitMax = \Kanboard\Plugin\Matinee\Model\Settings::LIMIT_MAX;
-    $limitAttributes = ['min="1"', 'max="'.$limitMax.'"', 'required'];
+    $limitAttributes = ['min="1"', 'max="'.$limitMax.'"', 'required="required"'];
     $limitHelp = t('Enter a whole number from 1 to %d.', $limitMax);
     ?>
     <form method="post" action="<?= $this->url->href('MatineeAdminController', 'save', ['plugin' => 'Matinee']) ?>" autocomplete="off" data-settings-form>
