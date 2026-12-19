@@ -27,7 +27,7 @@ function version_1(PDO $pdo)
         created_at BIGINT NOT NULL DEFAULT 0,
         updated_at BIGINT NOT NULL DEFAULT 0
     )');
-    $pdo->exec('CREATE INDEX matinee_servers_owner_idx ON matinee_servers(owner_user_id)');
+    $pdo->exec('CREATE INDEX IF NOT EXISTS matinee_servers_owner_idx ON matinee_servers(owner_user_id)');
 }
 
 /** Spec §11 S1: one row per connect or verify attempt, for the per-user rate limit. ServerModel prunes rows over 1 h old. */
@@ -37,7 +37,7 @@ function version_2(PDO $pdo)
         user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
         created_at BIGINT NOT NULL
     )');
-    $pdo->exec('CREATE INDEX matinee_attempts_user_time_idx ON matinee_attempts(user_id, created_at)');
+    $pdo->exec('CREATE INDEX IF NOT EXISTS matinee_attempts_user_time_idx ON matinee_attempts(user_id, created_at)');
 }
 
 /**
@@ -56,9 +56,9 @@ function version_3(PDO $pdo)
         last_seen_at BIGINT NOT NULL,
         stopped SMALLINT NOT NULL DEFAULT 0
     )');
-    $pdo->exec('CREATE INDEX matinee_transcodes_stale_idx ON matinee_transcodes(stopped, last_seen_at)');
-    $pdo->exec('CREATE INDEX matinee_transcodes_server_idx ON matinee_transcodes(server_id)');
-    $pdo->exec('CREATE INDEX matinee_transcodes_user_idx ON matinee_transcodes(user_id)');
+    $pdo->exec('CREATE INDEX IF NOT EXISTS matinee_transcodes_stale_idx ON matinee_transcodes(stopped, last_seen_at)');
+    $pdo->exec('CREATE INDEX IF NOT EXISTS matinee_transcodes_server_idx ON matinee_transcodes(server_id)');
+    $pdo->exec('CREATE INDEX IF NOT EXISTS matinee_transcodes_user_idx ON matinee_transcodes(user_id)');
     $pdo->exec('CREATE TABLE IF NOT EXISTS matinee_locks (
         name VARCHAR(32) PRIMARY KEY,
         n INTEGER NOT NULL DEFAULT 0

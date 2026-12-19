@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Replaying installation skips existing tables and indexes and preserves the stream lock.
 - List Matinee in Harbor's app launcher.
 - Required markers stay beside their fields, and the empty servers note is no longer a card inside a card.
 
