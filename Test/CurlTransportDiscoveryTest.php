@@ -211,8 +211,11 @@ class CurlTransportDiscoveryTest extends TestCase
             $this->assertSame(PlexException::UNREACHABLE, $e->reason);
             $this->assertSame(PlexException::UNREACHABLE, $e->getMessage());
         }
-        usleep(200_000);
-        $this->assertSame($before['handshakes'], self::record('selfsigned')['handshakes'], 'curl refused the handshake');
+        // Some TLS backends finish the server handshake before curl reports
+        // the chain error. The client must reject the peer and send no request.
+        $after = self::settled('selfsigned', $before['done'] + 1);
+        $this->assertSame($before['bytes'], $after['bytes'], 'no application data sent to an untrusted peer');
+        $this->assertSame($after['handshakes'], $after['done'], 'the listener finished recording every handshake');
     }
 
     public function testTheGuardRunsBeforeAnyConnection(): void
